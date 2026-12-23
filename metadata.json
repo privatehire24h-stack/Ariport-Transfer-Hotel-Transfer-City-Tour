@@ -1,0 +1,6 @@
+{
+  "name": "AURA Chauffeur Privé | Luxury Booking System",
+  "description": "A premier chauffeur reservation platform inspired by QuanticaLabs with distance, hourly, and flat-rate booking, luxury fleet selection, custom amenities, and instant voucher generation.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

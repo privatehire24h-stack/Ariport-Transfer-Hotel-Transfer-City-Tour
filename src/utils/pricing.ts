@@ -1,0 +1,360 @@
+import { BookingState, PriceBreakdown, Vehicle } from '../types';
+import { LUXURY_FLEET } from '../data/fleet';
+import { LUXURY_EXTRAS } from '../data/extras';
+import { FIXED_BARCELONA_ROUTES } from '../data/routes';
+
+export interface RouteCorridorInfo {
+  region:
+    | 'Barcelona Metro'
+    | 'Catalonia Regional'
+    | 'Spain Intercity'
+    | 'Andorra Cross-Border'
+    | 'France Cross-Border';
+  isCrossBorder: boolean;
+  tollsEur: number;
+  note: string;
+}
+
+const ANDORRA_KEYWORDS = [
+  'andorra',
+  'la vella',
+  'escaldes',
+  'pas de la casa',
+  'soldeu',
+  'grandvalira',
+  'ordino',
+  'vallnord',
+  'encamp',
+  'canillo',
+  'massana'
+];
+
+const FRANCE_KEYWORDS = [
+  'france',
+  'perpignan',
+  'toulouse',
+  'montpellier',
+  'marseille',
+  'lyon',
+  'nice',
+  'cannes',
+  'monaco',
+  'paris',
+  'bordeaux',
+  'biarritz',
+  'carcassonne',
+  'narbonne',
+  'avignon',
+  'nimes',
+  'nîmes',
+  'beziers',
+  'béziers',
+  'lille',
+  'strasbourg',
+  'aix-en-provence',
+  'saint-tropez',
+  'occitanie',
+  'provence'
+];
+
+function isInAndorra(lat?: number, lng?: number, label = ''): boolean {
+  const lower = label.toLowerCase();
+  if (ANDORRA_KEYWORDS.some((k) => lower.includes(k))) return true;
+  if (typeof lat === 'number' && typeof lng === 'number') {
+    return lat >= 42.42 && lat <= 42.66 && lng >= 1.40 && lng <= 1.79;
+  }
+  return false;
+}
+
+function isInFrance(lat?: number, lng?: number, label = ''): boolean {
+  const lower = label.toLowerCase();
+  if (FRANCE_KEYWORDS.some((k) => lower.includes(k))) return true;
+  if (
+    (lower.includes('spain') || lower.includes('españa') || lower.includes('espana')) &&
+    !lower.includes('france')
+  ) {
+    return false;
+  }
+  if (typeof lat === 'number' && typeof lng === 'number') {
+    // Exclude Andorra box first
+    if (lat >= 42.42 && lat <= 42.66 && lng >= 1.40 && lng <= 1.79) return false;
+    // Northern Spain Atlantic coast (west of Hendaye / Irún at lng -1.78) extends past lat 43.7
+    if (lng < -1.78) {
+      return lat >= 46.0 && lat <= 51.1 && lng >= -4.8;
+    }
+    // Rough mainland France north of the eastern/central Pyrenees border
+    return (
+      lat <= 51.1 &&
+      lng <= 8.3 &&
+      (lat > 43.42 || (lng > 1.78 && lat > 42.45))
+    );
+  }
+  return false;
+}
+
+// Haversine formula with realistic road factor for city, Pyrenees/Andorra, and intercity highways
+export function calculateHaversineKm(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * (Math.PI / 180);
+  const dLon = (lon2 - lon1) * (Math.PI / 180);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * (Math.PI / 180)) *
+      Math.cos(lat2 * (Math.PI / 180)) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  const directDistance = R * c;
+
+  // Dynamic road multiplier: tighter curves in cities & mountain passes, straighter on intercity motorways
+  let roadFactor = 1.32;
+  if (directDistance > 250) {
+    roadFactor = 1.21; // AP-7 / A-2 / A-9 highways
+  } else if (directDistance > 80) {
+    roadFactor = 1.27; // Regional & Pyrenees highways
+  }
+
+  return Math.round(directDistance * roadFactor * 10) / 10;
+}
+
+export function detectRouteCorridor(state: BookingState): RouteCorridorInfo {
+  const pickupLabel = state.pickup || '';
+  const dropoffLabel = state.dropoff || '';
+  const km = calculateEstimatedKilometers(state);
+
+  const andorraRoute =
+    isInAndorra(state.pickupCoords?.lat, state.pickupCoords?.lng, pickupLabel) ||
+    isInAndorra(state.dropoffCoords?.lat, state.dropoffCoords?.lng, dropoffLabel) ||
+    (state.rideType === 'flat' && (state.flatRouteId === 'bcn-andorra' || state.flatRouteId === 'bcn-pas-de-la-casa'));
+
+  if (andorraRoute) {
+    return {
+      region: 'Andorra Cross-Border',
+      isCrossBorder: true,
+      tollsEur: 22,
+      note: 'Includes C-16 Tunnel del Cadí mountain toll & Andorra border permit.'
+    };
+  }
+
+  const franceRoute =
+    isInFrance(state.pickupCoords?.lat, state.pickupCoords?.lng, pickupLabel) ||
+    isInFrance(state.dropoffCoords?.lat, state.dropoffCoords?.lng, dropoffLabel) ||
+    (state.rideType === 'flat' &&
+      ['bcn-perpignan', 'bcn-montpellier', 'bcn-toulouse', 'bcn-nice', 'bcn-paris'].includes(state.flatRouteId));
+
+  if (franceRoute) {
+    const peage = Math.max(18, Math.min(85, Math.round(km * 0.07)));
+    return {
+      region: 'France Cross-Border',
+      isCrossBorder: true,
+      tollsEur: peage,
+      note: 'Includes AP-7 / French A9 motorway péage & cross-border insurance.'
+    };
+  }
+
+  if (km > 120) {
+    const motorwayTolls = Math.max(10, Math.min(45, Math.round(km * 0.04)));
+    return {
+      region: 'Spain Intercity',
+      isCrossBorder: false,
+      tollsEur: motorwayTolls,
+      note: 'Includes Spanish intercity motorway tolls.'
+    };
+  }
+
+  if (km > 35) {
+    return {
+      region: 'Catalonia Regional',
+      isCrossBorder: false,
+      tollsEur: 8,
+      note: 'Includes regional highway tolls.'
+    };
+  }
+
+  return {
+    region: 'Barcelona Metro',
+    isCrossBorder: false,
+    tollsEur: 0,
+    note: 'City & airport permits included in base fare.'
+  };
+}
+
+export function estimateDriveMinutes(state: BookingState, km?: number): number {
+  if (state.rideType === 'flat') {
+    const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
+    if (route) return route.estimatedMinutes;
+  }
+
+  const distance = km ?? calculateEstimatedKilometers(state);
+  const corridor = detectRouteCorridor(state);
+
+  if (distance <= 20) {
+    // Urban Barcelona speed (~30 km/h average + boarding buffer)
+    return Math.max(14, Math.round(distance * 1.9 + 4));
+  }
+  if (corridor.region === 'Andorra Cross-Border') {
+    // Pyrenees mountain corridors (~68 km/h average + border buffer)
+    return Math.round((distance / 68) * 60 + 15);
+  }
+  if (distance <= 100) {
+    // Regional motorways (~72 km/h)
+    return Math.round((distance / 72) * 60 + 8);
+  }
+  // Long-distance Spanish / French autoroutes (~98 km/h average + rest buffer)
+  return Math.round((distance / 98) * 60 + 15);
+}
+
+export function formatDuration(minutes: number): string {
+  if (minutes < 60) {
+    return `${minutes} mins`;
+  }
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  return mins === 0 ? `${hrs}h` : `${hrs}h ${mins}m`;
+}
+
+export function calculateEstimatedKilometers(state: BookingState): number {
+  if (state.rideType === 'flat') {
+    const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
+    if (route) return route.kilometers;
+  }
+  if (state.rideType === 'hourly') {
+    return state.hours * 12;
+  }
+
+  if (state.pickupCoords && state.dropoffCoords) {
+    let km = calculateHaversineKm(
+      state.pickupCoords.lat,
+      state.pickupCoords.lng,
+      state.dropoffCoords.lat,
+      state.dropoffCoords.lng
+    );
+
+    km = Math.max(4.5, km);
+
+    if (state.intermediateStops && state.intermediateStops.length > 0) {
+      km += state.intermediateStops.length * 6.5;
+    }
+
+    if (state.isRoundTrip) {
+      km *= 2;
+    }
+
+    return Math.round(km * 10) / 10;
+  }
+
+  // Fallback estimation by text matching if coords missing
+  let fallbackKm = 17;
+  const combined = `${state.pickup || ''} ${state.dropoff || ''}`.toLowerCase();
+
+  if (combined.includes('paris')) fallbackKm = 1035;
+  else if (combined.includes('malaga') || combined.includes('málaga') || combined.includes('marbella')) fallbackKm = 995;
+  else if (combined.includes('seville')) fallbackKm = 1005;
+  else if (combined.includes('nice') || combined.includes('cannes')) fallbackKm = 665;
+  else if (combined.includes('madrid')) fallbackKm = 620;
+  else if (combined.includes('bilbao') || combined.includes('san sebastian') || combined.includes('san sebastián')) fallbackKm = 610;
+  else if (combined.includes('lyon')) fallbackKm = 640;
+  else if (combined.includes('marseille')) fallbackKm = 505;
+  else if (combined.includes('bordeaux')) fallbackKm = 645;
+  else if (combined.includes('toulouse')) fallbackKm = 395;
+  else if (combined.includes('valencia')) fallbackKm = 350;
+  else if (combined.includes('montpellier')) fallbackKm = 348;
+  else if (combined.includes('zaragoza')) fallbackKm = 310;
+  else if (combined.includes('andorra')) fallbackKm = 202;
+  else if (combined.includes('pas de la casa') || combined.includes('grandvalira')) fallbackKm = 196;
+  else if (combined.includes('perpignan')) fallbackKm = 195;
+  else if (combined.includes('girona')) fallbackKm = 98;
+  else if (combined.includes('costa brava') || combined.includes('lloret')) fallbackKm = 86;
+  else if (combined.includes('montserrat')) fallbackKm = 58;
+  else if (combined.includes('sitges')) fallbackKm = 36;
+
+  if (state.isRoundTrip) fallbackKm *= 2;
+  return fallbackKm;
+}
+
+export function calculateEstimatedMiles(state: BookingState): number {
+  const km = calculateEstimatedKilometers(state);
+  return Math.round(km * 0.621371 * 10) / 10;
+}
+
+export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehicle): PriceBreakdown {
+  const vehicle = overrideVehicle || LUXURY_FLEET.find((v) => v.id === state.selectedVehicleId) || LUXURY_FLEET[0];
+
+  let baseRate = vehicle.baseRate;
+  let tripFare = 0;
+
+  if (state.rideType === 'distance') {
+    const oneWayKm = state.isRoundTrip
+      ? calculateEstimatedKilometers(state) / 2
+      : calculateEstimatedKilometers(state);
+    // Base rate (€45 Economy, €62 Business, €75 Group) includes up to 20 km
+    const extraKm = Math.max(0, oneWayKm - 20);
+    const effectiveRate =
+      oneWayKm > 500
+        ? vehicle.perMile * 0.70
+        : oneWayKm > 150
+        ? vehicle.perMile * 0.82
+        : vehicle.perMile;
+    tripFare = Math.round(extraKm * effectiveRate * 100) / 100;
+    if (state.isRoundTrip) {
+      // 100% outbound + 90% return leg (10% discount on return)
+      const oneWayTotal = baseRate + tripFare;
+      baseRate = Math.round(oneWayTotal * 0.9 * 100) / 100;
+      tripFare = Math.round(oneWayTotal * 1.0 * 100) / 100;
+    }
+  } else if (state.rideType === 'hourly') {
+    baseRate = 0;
+    tripFare = state.hours * vehicle.perHour;
+  } else if (state.rideType === 'flat') {
+    baseRate = 0; // Fixed route prices already include dispatch
+    const matchedFixed = vehicle.flatRates[state.flatRouteId];
+    if (typeof matchedFixed === 'number') {
+      tripFare = matchedFixed;
+    } else {
+      const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
+      const km = route ? route.kilometers : 18;
+      const extraKm = Math.max(0, km - 20);
+      const tierFactor = km > 500 ? 0.70 : km > 150 ? 0.82 : 1.0;
+      tripFare = Math.round(vehicle.baseRate + extraKm * vehicle.perMile * tierFactor);
+    }
+  }
+
+  let extrasTotal = 0;
+  Object.entries(state.selectedExtras || {}).forEach(([extraId, qty]) => {
+    if (qty > 0) {
+      const item = LUXURY_EXTRAS.find((e) => e.id === extraId);
+      if (item) {
+        extrasTotal += item.price * qty;
+      }
+    }
+  });
+
+  const corridor = detectRouteCorridor(state);
+  const tollsAndPermits = corridor.tollsEur;
+
+  const rawSubtotal = baseRate + tripFare + extrasTotal + tollsAndPermits;
+
+  let discount = 0;
+  if (state.promoDiscount > 0) {
+    discount = Math.min(rawSubtotal, state.promoDiscount);
+  }
+
+  const discountedSubtotal = Math.max(0, rawSubtotal - discount);
+  // 10% Spanish IVA is already included in the stated fares
+  const vatTax = Math.round((discountedSubtotal * (10 / 110)) * 100) / 100;
+  const gratuityRate = (state.gratuityPercent || 0) / 100;
+  const gratuity = discountedSubtotal * gratuityRate;
+  const total = discountedSubtotal + gratuity;
+
+  return {
+    baseRate,
+    tripFare,
+    extrasTotal,
+    tollsAndPermits,
+    subtotal: rawSubtotal,
+    discount,
+    vatTax,
+    gratuity,
+    total
+  };
+}
