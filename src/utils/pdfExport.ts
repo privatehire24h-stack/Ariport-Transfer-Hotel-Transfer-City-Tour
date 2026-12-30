@@ -437,6 +437,7 @@ export function generatePrintableVoucherHtml(
       <div style="text-align: right;">
         <div style="font-size: 10px; font-weight: 700; color: #0f172a;">24/7 Operations Concierge Hotline</div>
         <div style="font-size: 13px; font-weight: 800; color: #b45309; font-family: monospace;">+34 662 524 244</div>
+        <div style="font-size: 9px; color: #64748b;">mrdriver.taxi · mrdriverbarcelona@gmail.com</div>
         <div style="font-size: 9px; color: #64748b;">WhatsApp & Direct Line available 24/7</div>
       </div>
     </div>

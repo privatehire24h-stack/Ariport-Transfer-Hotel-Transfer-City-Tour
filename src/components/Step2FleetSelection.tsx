@@ -82,7 +82,7 @@ export const Step2FleetSelection: React.FC<Step2FleetSelectionProps> = ({
         {[
           { id: 'all', label: `All Fleet (${LUXURY_FLEET.length})` },
           { id: 'economy', label: 'Economy (Tesla or Lexus)' },
-          { id: 'business', label: 'Business (Mercedes E-Class)' },
+          { id: 'business', label: 'Business (Mercedes EQE / E-Class)' },
           { id: 'group', label: 'Group (Mercedes V-Class)' },
         ].map((tab) => (
           <button
@@ -256,7 +256,13 @@ export const Step2FleetSelection: React.FC<Step2FleetSelectionProps> = ({
               {/* Price & Select Button Bar */}
               <div className="p-5 pt-4 border-t border-luxury-800 flex items-center justify-between mt-auto bg-luxury-900/40">
                 <div>
-                  <span className="text-[11px] text-slate-400 block font-sans">Estimated Total Fare</span>
+                  <span className="text-[11px] text-slate-400 block font-sans">
+                    {bookingState.rideType === 'flat'
+                      ? bookingState.isRoundTrip
+                        ? 'Fixed Return Package Fare'
+                        : 'Fixed One-Way Package Fare'
+                      : 'Estimated Total Fare'}
+                  </span>
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-2xl sm:text-3xl font-extrabold text-white font-mono">
                       €{pricing.total.toFixed(2)}

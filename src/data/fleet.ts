@@ -63,7 +63,13 @@ export const LUXURY_FLEET: Vehicle[] = [
       'bcn-cruises': 45,
       'bcn-sitges': 72,
       'bcn-montserrat': 105,
-      'bcn-costa-brava': 135
+      'bcn-costa-brava': 135,
+      'bcn-andorra': 480,
+      'bcn-pas-de-la-casa': 480
+    },
+    flatReturnRates: {
+      'bcn-andorra': 850,
+      'bcn-pas-de-la-casa': 850
     },
     specs: {
       engine: 'Tesla Dual Motor EV / Lexus 2.5L Hybrid (218 hp)',
@@ -91,9 +97,9 @@ export const LUXURY_FLEET: Vehicle[] = [
   },
   {
     id: 'mercedes-e-class',
-    name: 'Mercedes-Benz E-Class',
-    modelsLabel: 'Mercedes-Benz E-Class Sedan (W214)',
-    subtitle: 'Business Class · Executive Corporate Sedan',
+    name: 'Mercedes-Benz EQE / E-Class',
+    modelsLabel: 'Mercedes-Benz EQE Electric or E-Class Sedan (W214)',
+    subtitle: 'Business Class · Executive Electric & Sedan',
     category: 'Business',
     image: mercedesEExterior,
     gallery: [
@@ -133,7 +139,13 @@ export const LUXURY_FLEET: Vehicle[] = [
       'bcn-cruises': 62,
       'bcn-sitges': 95,
       'bcn-montserrat': 135,
-      'bcn-costa-brava': 175
+      'bcn-costa-brava': 175,
+      'bcn-andorra': 610,
+      'bcn-pas-de-la-casa': 610
+    },
+    flatReturnRates: {
+      'bcn-andorra': 1160,
+      'bcn-pas-de-la-casa': 1160
     },
     specs: {
       engine: '2.0L Turbocharged Mild-Hybrid (204 hp)',
@@ -208,7 +220,13 @@ export const LUXURY_FLEET: Vehicle[] = [
       'bcn-cruises': 75,
       'bcn-sitges': 115,
       'bcn-montserrat': 165,
-      'bcn-costa-brava': 215
+      'bcn-costa-brava': 215,
+      'bcn-andorra': 740,
+      'bcn-pas-de-la-casa': 740
+    },
+    flatReturnRates: {
+      'bcn-andorra': 1400,
+      'bcn-pas-de-la-casa': 1400
     },
     specs: {
       engine: '2.0L OM654 Turbo Diesel Mild-Hybrid (237 hp)',

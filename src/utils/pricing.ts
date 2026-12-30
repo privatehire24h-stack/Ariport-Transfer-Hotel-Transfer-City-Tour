@@ -66,6 +66,51 @@ function isInAndorra(lat?: number, lng?: number, label = ''): boolean {
   return false;
 }
 
+function isInBarcelonaMetro(lat?: number, lng?: number, label = ''): boolean {
+  const lower = label.toLowerCase();
+  if (
+    lower.includes('barcelona') ||
+    lower.includes('bcn') ||
+    lower.includes('el prat') ||
+    lower.includes('passeig de gràcia') ||
+    lower.includes('passeig de gracia') ||
+    lower.includes('sagrada') ||
+    lower.includes('park güell') ||
+    lower.includes('park guell') ||
+    lower.includes('barceloneta') ||
+    lower.includes('mandarin oriental') ||
+    lower.includes('hotel arts') ||
+    lower.includes('w barcelona') ||
+    lower.includes('hotel vela') ||
+    lower.includes('el palace') ||
+    lower.includes('port de barcelona') ||
+    lower.includes('camp nou')
+  ) {
+    return true;
+  }
+  if (typeof lat === 'number' && typeof lng === 'number') {
+    return lat >= 41.22 && lat <= 41.52 && lng >= 1.92 && lng <= 2.28;
+  }
+  return false;
+}
+
+export function isBarcelonaAndorraPackage(state: BookingState): boolean {
+  if (
+    state.rideType === 'flat' &&
+    (state.flatRouteId === 'bcn-andorra' || state.flatRouteId === 'bcn-pas-de-la-casa')
+  ) {
+    return true;
+  }
+  if (state.rideType === 'distance' && (!state.intermediateStops || state.intermediateStops.length === 0)) {
+    const pickupIsAndorra = isInAndorra(state.pickupCoords?.lat, state.pickupCoords?.lng, state.pickup || '');
+    const dropoffIsAndorra = isInAndorra(state.dropoffCoords?.lat, state.dropoffCoords?.lng, state.dropoff || '');
+    const pickupIsBcn = isInBarcelonaMetro(state.pickupCoords?.lat, state.pickupCoords?.lng, state.pickup || '');
+    const dropoffIsBcn = isInBarcelonaMetro(state.dropoffCoords?.lat, state.dropoffCoords?.lng, state.dropoff || '');
+    return (pickupIsBcn && dropoffIsAndorra) || (pickupIsAndorra && dropoffIsBcn);
+  }
+  return false;
+}
+
 function isInFrance(lat?: number, lng?: number, label = ''): boolean {
   const lower = label.toLowerCase();
   if (FRANCE_KEYWORDS.some((k) => lower.includes(k))) return true;
@@ -128,11 +173,14 @@ export function detectRouteCorridor(state: BookingState): RouteCorridorInfo {
     (state.rideType === 'flat' && (state.flatRouteId === 'bcn-andorra' || state.flatRouteId === 'bcn-pas-de-la-casa'));
 
   if (andorraRoute) {
+    const isFixedAndorraPackage = isBarcelonaAndorraPackage(state);
     return {
       region: 'Andorra Cross-Border',
       isCrossBorder: true,
-      tollsEur: 22,
-      note: 'Includes C-16 Tunnel del Cadí mountain toll & Andorra border permit.'
+      tollsEur: isFixedAndorraPackage ? 0 : 22,
+      note: isFixedAndorraPackage
+        ? 'Fixed Andorra tour package — C-16 Tunnel del Cadí toll & border permit included.'
+        : 'Includes C-16 Tunnel del Cadí mountain toll & Andorra border permit.'
     };
   }
 
@@ -182,7 +230,7 @@ export function detectRouteCorridor(state: BookingState): RouteCorridorInfo {
 export function estimateDriveMinutes(state: BookingState, km?: number): number {
   if (state.rideType === 'flat') {
     const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
-    if (route) return route.estimatedMinutes;
+    if (route) return state.isRoundTrip ? route.estimatedMinutes * 2 : route.estimatedMinutes;
   }
 
   const distance = km ?? calculateEstimatedKilometers(state);
@@ -216,7 +264,7 @@ export function formatDuration(minutes: number): string {
 export function calculateEstimatedKilometers(state: BookingState): number {
   if (state.rideType === 'flat') {
     const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
-    if (route) return route.kilometers;
+    if (route) return state.isRoundTrip ? route.kilometers * 2 : route.kilometers;
   }
   if (state.rideType === 'hourly') {
     return state.hours * 12;
@@ -284,23 +332,30 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
   let tripFare = 0;
 
   if (state.rideType === 'distance') {
-    const oneWayKm = state.isRoundTrip
-      ? calculateEstimatedKilometers(state) / 2
-      : calculateEstimatedKilometers(state);
-    // Base rate (€45 Economy, €62 Business, €75 Group) includes up to 20 km
-    const extraKm = Math.max(0, oneWayKm - 20);
-    const effectiveRate =
-      oneWayKm > 500
-        ? vehicle.perMile * 0.70
-        : oneWayKm > 150
-        ? vehicle.perMile * 0.82
-        : vehicle.perMile;
-    tripFare = Math.round(extraKm * effectiveRate * 100) / 100;
-    if (state.isRoundTrip) {
-      // 100% outbound + 90% return leg (10% discount on return)
-      const oneWayTotal = baseRate + tripFare;
-      baseRate = Math.round(oneWayTotal * 0.9 * 100) / 100;
-      tripFare = Math.round(oneWayTotal * 1.0 * 100) / 100;
+    if (isBarcelonaAndorraPackage(state)) {
+      baseRate = 0;
+      const oneWayPkg = vehicle.flatRates['bcn-andorra'] ?? 480;
+      const returnPkg = vehicle.flatReturnRates?.['bcn-andorra'] ?? Math.round(oneWayPkg * 1.85);
+      tripFare = state.isRoundTrip ? returnPkg : oneWayPkg;
+    } else {
+      const oneWayKm = state.isRoundTrip
+        ? calculateEstimatedKilometers(state) / 2
+        : calculateEstimatedKilometers(state);
+      // Base rate (€45 Economy, €62 Business, €75 Group) includes up to 20 km
+      const extraKm = Math.max(0, oneWayKm - 20);
+      const effectiveRate =
+        oneWayKm > 500
+          ? vehicle.perMile * 0.70
+          : oneWayKm > 150
+          ? vehicle.perMile * 0.82
+          : vehicle.perMile;
+      tripFare = Math.round(extraKm * effectiveRate * 100) / 100;
+      if (state.isRoundTrip) {
+        // 100% outbound + 90% return leg (10% discount on return)
+        const oneWayTotal = baseRate + tripFare;
+        baseRate = Math.round(oneWayTotal * 0.9 * 100) / 100;
+        tripFare = Math.round(oneWayTotal * 1.0 * 100) / 100;
+      }
     }
   } else if (state.rideType === 'hourly') {
     baseRate = 0;
@@ -308,14 +363,20 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
   } else if (state.rideType === 'flat') {
     baseRate = 0; // Fixed route prices already include dispatch
     const matchedFixed = vehicle.flatRates[state.flatRouteId];
+    const matchedReturnFixed = vehicle.flatReturnRates?.[state.flatRouteId];
     if (typeof matchedFixed === 'number') {
-      tripFare = matchedFixed;
+      tripFare = state.isRoundTrip
+        ? typeof matchedReturnFixed === 'number'
+          ? matchedReturnFixed
+          : Math.round(matchedFixed * 1.85)
+        : matchedFixed;
     } else {
       const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
       const km = route ? route.kilometers : 18;
       const extraKm = Math.max(0, km - 20);
       const tierFactor = km > 500 ? 0.70 : km > 150 ? 0.82 : 1.0;
-      tripFare = Math.round(vehicle.baseRate + extraKm * vehicle.perMile * tierFactor);
+      const oneWayCalc = Math.round(vehicle.baseRate + extraKm * vehicle.perMile * tierFactor);
+      tripFare = state.isRoundTrip ? Math.round(oneWayCalc * 1.85) : oneWayCalc;
     }
   }
 

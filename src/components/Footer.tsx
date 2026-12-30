@@ -63,10 +63,23 @@ export const Footer: React.FC<FooterProps> = ({ onOpenDriverSignup }) => {
 
         {/* Bottom copyright & contact banner */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-slate-500">
-          <p>© 2026 MR DRIVER Barcelona. Operating across Spain, Andorra &amp; France.</p>
-          <div className="flex flex-wrap items-center gap-4 sm:gap-6">
+          <p>
+            © 2026{' '}
+            <a
+              href="https://mrdriver.taxi"
+              className="text-slate-300 hover:text-gold-400 transition-colors"
+            >
+              MR DRIVER Barcelona (mrdriver.taxi)
+            </a>
+            . Operating across Spain, Andorra &amp; France.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 sm:gap-5">
             <a href="tel:+34662524244" className="text-slate-400 hover:text-gold-400 font-mono">
               Tel: +34 662 524 244
+            </a>
+            <span>·</span>
+            <a href="mailto:mrdriverbarcelona@gmail.com" className="text-slate-400 hover:text-gold-400">
+              mrdriverbarcelona@gmail.com
             </a>
             <span>·</span>
             <a

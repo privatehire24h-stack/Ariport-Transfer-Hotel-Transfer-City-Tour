@@ -525,9 +525,87 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
                 </div>
               </div>
 
+              {/* One-Way vs Return Toggle for Fixed Packages */}
+              <div className="p-3.5 rounded-xl bg-luxury-900/80 border border-luxury-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <span className="text-xs font-bold text-white block">
+                    Trip Type
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    Choose One-Way or Return package pricing (Andorra fixed packages include tolls &amp; border permit).
+                  </span>
+                </div>
+                <div className="inline-flex p-1 rounded-xl bg-luxury-950 border border-luxury-800 self-start sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => updateState({ isRoundTrip: false })}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      !bookingState.isRoundTrip
+                        ? 'bg-gold-500 text-luxury-950 font-bold shadow'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    One-Way
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => updateState({ isRoundTrip: true })}
+                    className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      bookingState.isRoundTrip
+                        ? 'bg-gold-500 text-luxury-950 font-bold shadow'
+                        : 'text-slate-300 hover:text-white'
+                    }`}
+                  >
+                    Return (Round Trip)
+                  </button>
+                </div>
+              </div>
+
+              {bookingState.isRoundTrip && (
+                <div className="p-4 rounded-xl bg-luxury-900/80 border border-luxury-800 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300 uppercase tracking-wider font-semibold">
+                      Return Date *
+                    </label>
+                    <input
+                      type="date"
+                      value={bookingState.returnDate || bookingState.date}
+                      onChange={(e) => updateState({ returnDate: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-luxury-950 border border-luxury-700 rounded-xl text-white text-sm focus:outline-none focus:border-gold-500"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs text-slate-300 uppercase tracking-wider font-semibold">
+                      Return Scheduled Pick-Up Time *
+                    </label>
+                    <input
+                      type="time"
+                      value={bookingState.returnTime || '18:00'}
+                      onChange={(e) => updateState({ returnTime: e.target.value })}
+                      className="w-full px-4 py-2.5 bg-luxury-950 border border-luxury-700 rounded-xl text-white text-sm focus:outline-none focus:border-gold-500"
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {filteredRoutes.map((route) => {
                   const isSelected = bookingState.flatRouteId === route.id;
+                  const economyRate = LUXURY_FLEET[0]?.flatRates[route.id];
+                  const economyReturn = LUXURY_FLEET[0]?.flatReturnRates?.[route.id];
+                  const businessRate = LUXURY_FLEET[1]?.flatRates[route.id];
+                  const businessReturn = LUXURY_FLEET[1]?.flatReturnRates?.[route.id];
+                  const groupRate = LUXURY_FLEET[2]?.flatRates[route.id];
+                  const groupReturn = LUXURY_FLEET[2]?.flatReturnRates?.[route.id];
+                  const hasReturnPackage =
+                    typeof economyReturn === 'number' &&
+                    typeof businessReturn === 'number' &&
+                    typeof groupReturn === 'number';
+                  const displayKm = bookingState.isRoundTrip ? route.kilometers * 2 : route.kilometers;
+                  const displayMinutes = bookingState.isRoundTrip
+                    ? route.estimatedMinutes * 2
+                    : route.estimatedMinutes;
+
                   return (
                     <div
                       key={route.id}
@@ -555,9 +633,9 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400 mt-2 font-mono">
-                        <span className="text-gold-300 font-semibold">{route.kilometers} km</span>
+                        <span className="text-gold-300 font-semibold">{displayKm} km</span>
                         <span>·</span>
-                        <span>Est. {formatDuration(route.estimatedMinutes)}</span>
+                        <span>Est. {formatDuration(displayMinutes)}</span>
                         <span>·</span>
                         <span className="text-slate-400 font-sans">{route.zone}</span>
                         {route.crossBorder && (
@@ -567,6 +645,38 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
                           </>
                         )}
                       </div>
+
+                      {hasReturnPackage && (
+                        <div className="mt-3 pt-2.5 border-t border-luxury-800/80 grid grid-cols-3 gap-2 text-[11px]">
+                          <div>
+                            <span className="text-slate-400 block">Tesla / Lexus</span>
+                            <span className="font-mono font-bold text-gold-300">
+                              €{bookingState.isRoundTrip ? economyReturn : economyRate}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block font-mono">
+                              {bookingState.isRoundTrip ? `1-way €${economyRate}` : `Return €${economyReturn}`}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">Mercedes EQE</span>
+                            <span className="font-mono font-bold text-gold-300">
+                              €{bookingState.isRoundTrip ? businessReturn : businessRate}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block font-mono">
+                              {bookingState.isRoundTrip ? `1-way €${businessRate}` : `Return €${businessReturn}`}
+                            </span>
+                          </div>
+                          <div>
+                            <span className="text-slate-400 block">V-Class</span>
+                            <span className="font-mono font-bold text-gold-300">
+                              €{bookingState.isRoundTrip ? groupReturn : groupRate}
+                            </span>
+                            <span className="text-[10px] text-slate-500 block font-mono">
+                              {bookingState.isRoundTrip ? `1-way €${groupRate}` : `Return €${groupReturn}`}
+                            </span>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
@@ -666,7 +776,9 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
               <span>Tolls / Permits</span>
             </span>
             <span className="text-sm sm:text-base font-bold text-slate-200 font-mono">
-              €{livePrice.tollsAndPermits.toFixed(0)}
+              {livePrice.tollsAndPermits === 0 && liveCorridor.isCrossBorder
+                ? 'Included'
+                : `€${livePrice.tollsAndPermits.toFixed(0)}`}
             </span>
           </div>
 
@@ -771,6 +883,133 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
         state={bookingState}
         onUpdateCoords={handleMapCoordUpdate}
       />
+
+      {/* ANDORRA TOUR FIXED PACKAGES */}
+      <section className="space-y-4 pt-2">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <div className="flex items-center gap-1.5 text-gold-400 text-[11px] uppercase tracking-widest font-semibold">
+              <Sparkles className="w-3.5 h-3.5" />
+              <span>Andorra Cross-Border Packages</span>
+            </div>
+            <h3 className="text-xl sm:text-2xl font-bold text-white font-serif mt-0.5">
+              Andorra Tour Fixed Packages
+            </h3>
+          </div>
+          <p className="text-xs text-emerald-400 font-medium">
+            Tolls, C-16 Tunnel del Cadí &amp; border permit included
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            {
+              vehicleId: 'economy-tesla',
+              title: 'Tesla or Lexus',
+              subtitle: 'Economy · Up to 4 pax',
+              oneWay: 480,
+              roundTrip: 850
+            },
+            {
+              vehicleId: 'mercedes-e-class',
+              title: 'Mercedes-Benz EQE',
+              subtitle: 'Business · EQE / E-Class',
+              oneWay: 610,
+              roundTrip: 1160
+            },
+            {
+              vehicleId: 'mercedes-v-class',
+              title: 'Mercedes-Benz V-Class',
+              subtitle: 'Group · Up to 7 pax',
+              oneWay: 740,
+              roundTrip: 1400
+            }
+          ].map((pkg) => {
+            const andorraRoute =
+              FIXED_BARCELONA_ROUTES.find((r) => r.id === 'bcn-andorra') || FIXED_BARCELONA_ROUTES[0];
+            const isPkgActive =
+              bookingState.rideType === 'flat' &&
+              (bookingState.flatRouteId === 'bcn-andorra' ||
+                bookingState.flatRouteId === 'bcn-pas-de-la-casa') &&
+              bookingState.selectedVehicleId === pkg.vehicleId;
+
+            const selectAndorraPkg = (roundTrip: boolean) => {
+              updateState({
+                rideType: 'flat',
+                flatRouteId: 'bcn-andorra',
+                selectedVehicleId: pkg.vehicleId,
+                isRoundTrip: roundTrip,
+                pickup: andorraRoute.from,
+                dropoff: andorraRoute.to,
+                pickupCoords: andorraRoute.fromCoords,
+                dropoffCoords: andorraRoute.toCoords
+              });
+              window.scrollTo({ top: 140, behavior: 'smooth' });
+            };
+
+            return (
+              <div
+                key={pkg.vehicleId}
+                className={`rounded-2xl border p-4 flex flex-col justify-between gap-4 transition-all duration-200 ${
+                  isPkgActive
+                    ? 'bg-luxury-900 border-gold-500 ring-1 ring-gold-500/70 shadow-lg shadow-gold-500/10'
+                    : 'bg-luxury-950/75 border-luxury-800 hover:border-gold-500/40'
+                }`}
+              >
+                <div>
+                  <span className="text-[10px] font-mono uppercase tracking-wider text-gold-400 font-semibold block">
+                    {pkg.subtitle}
+                  </span>
+                  <h4 className="text-base font-bold text-white mt-0.5">{pkg.title}</h4>
+                  <div className="mt-3 grid grid-cols-2 gap-2.5 pt-3 border-t border-luxury-800/80">
+                    <div>
+                      <span className="text-[10px] uppercase tracking-wider text-slate-400 block">
+                        One-Way
+                      </span>
+                      <span className="text-xl font-extrabold text-white font-mono">
+                        €{pkg.oneWay}
+                      </span>
+                    </div>
+                    <div className="border-l border-luxury-800/80 pl-2.5">
+                      <span className="text-[10px] uppercase tracking-wider text-gold-400 block">
+                        Return
+                      </span>
+                      <span className="text-xl font-extrabold text-gold-400 font-mono">
+                        €{pkg.roundTrip.toLocaleString('en-US')}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => selectAndorraPkg(false)}
+                    className={`py-2 px-2.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                      isPkgActive && !bookingState.isRoundTrip
+                        ? 'bg-gold-500 text-luxury-950'
+                        : 'bg-luxury-800 hover:bg-luxury-700 text-slate-200'
+                    }`}
+                  >
+                    One-Way €{pkg.oneWay}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => selectAndorraPkg(true)}
+                    className={`py-2 px-2.5 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${
+                      isPkgActive && bookingState.isRoundTrip
+                        ? 'bg-gold-500 text-luxury-950'
+                        : 'bg-gold-500/15 hover:bg-gold-500/25 text-gold-300 border border-gold-500/40'
+                    }`}
+                  >
+                    Return €{pkg.roundTrip.toLocaleString('en-US')}
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* BARCELONA HIGHLIGHTS */}
       <BarcelonaHighlights

@@ -20,8 +20,9 @@ import {
 } from 'lucide-react';
 import { BookingState } from '../types';
 import { LUXURY_FLEET } from '../data/fleet';
+import { FIXED_BARCELONA_ROUTES } from '../data/routes';
 import { LUXURY_EXTRAS, VALID_PROMO_CODES } from '../data/extras';
-import { computeBookingPrice, calculateEstimatedKilometers } from '../utils/pricing';
+import { computeBookingPrice, calculateEstimatedKilometers, isBarcelonaAndorraPackage } from '../utils/pricing';
 
 interface Step5SummaryBreakdownProps {
   bookingState: BookingState;
@@ -45,6 +46,8 @@ export const Step5SummaryBreakdown: React.FC<Step5SummaryBreakdownProps> = ({
   const vehicle = LUXURY_FLEET.find(v => v.id === bookingState.selectedVehicleId) || LUXURY_FLEET[0];
   const pricing = computeBookingPrice(bookingState, vehicle);
   const estKm = calculateEstimatedKilometers(bookingState);
+  const isAndorraPkg = isBarcelonaAndorraPackage(bookingState);
+  const matchedFlatRoute = FIXED_BARCELONA_ROUTES.find(r => r.id === bookingState.flatRouteId);
 
   // Apply promo code
   const handleApplyPromo = () => {
@@ -174,11 +177,15 @@ export const Step5SummaryBreakdown: React.FC<Step5SummaryBreakdownProps> = ({
               <div>
                 <span className="text-slate-500 block text-xs">Service Type</span>
                 <span className="font-semibold text-white capitalize">
-                  {bookingState.rideType === 'distance'
+                  {isAndorraPkg
+                    ? bookingState.isRoundTrip
+                      ? 'Andorra Tour Fixed Package (Return)'
+                      : 'Andorra Tour Fixed Package (One-Way)'
+                    : bookingState.rideType === 'distance'
                     ? `Point-to-Point Distance (~${estKm} km)`
                     : bookingState.rideType === 'hourly'
                     ? `Hourly Charter (${bookingState.hours} Hours Directed)`
-                    : 'Fixed Barcelona Airport Transfer'}
+                    : matchedFlatRoute?.name || 'Fixed Package Route'}
                 </span>
               </div>
 
@@ -330,10 +337,16 @@ export const Step5SummaryBreakdown: React.FC<Step5SummaryBreakdownProps> = ({
 
                 <div className="flex justify-between text-slate-400">
                   <span>
-                    {bookingState.rideType === 'distance'
+                    {isAndorraPkg
+                      ? bookingState.isRoundTrip
+                        ? 'Andorra Fixed Tour Package (Return)'
+                        : 'Andorra Fixed Tour Package (One-Way)'
+                      : bookingState.rideType === 'distance'
                       ? `Extra Distance (~${estKm} km total)`
                       : bookingState.rideType === 'hourly'
                       ? `Charter Time (${bookingState.hours} hrs)`
+                      : bookingState.isRoundTrip
+                      ? 'Fixed Return Package Fare'
                       : 'Fixed Transfer Fare'}
                   </span>
                   <span className="text-white font-mono">€{pricing.tripFare.toFixed(2)}</span>

@@ -39,6 +39,7 @@ export interface Vehicle {
   perMile: number; // in EUR per km
   perHour: number; // in EUR
   flatRates: Record<string, number>;
+  flatReturnRates?: Record<string, number>;
   popularTag?: string;
   specs: {
     engine: string;
