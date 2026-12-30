@@ -297,6 +297,12 @@ export const OfficialPdfModal: React.FC<OfficialPdfModalProps> = ({
                   <span>Distance / Duration Rate</span>
                   <span>€{pricing.tripFare.toFixed(2)}</span>
                 </div>
+                {(pricing.outsideCitySurcharge ?? 0) > 0 && (
+                  <div className="flex justify-between text-amber-800">
+                    <span>Outside-City / Other City (+20%)</span>
+                    <span>+€{(pricing.outsideCitySurcharge ?? 0).toFixed(2)}</span>
+                  </div>
+                )}
                 {pricing.extrasTotal > 0 && (
                   <div className="flex justify-between text-slate-600">
                     <span>VIP Amenities & Extras</span>
@@ -316,7 +322,7 @@ export const OfficialPdfModal: React.FC<OfficialPdfModalProps> = ({
                   </div>
                 )}
                 <div className="flex justify-between text-slate-500 text-[11px]">
-                  <span>Spanish VAT (10% IVA Included)</span>
+                  <span>Spanish VAT (21% IVA Included)</span>
                   <span>€{pricing.vatTax.toFixed(2)}</span>
                 </div>
                 <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t-2 border-slate-900">

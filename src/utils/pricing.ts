@@ -66,7 +66,7 @@ function isInAndorra(lat?: number, lng?: number, label = ''): boolean {
   return false;
 }
 
-function isInBarcelonaMetro(lat?: number, lng?: number, label = ''): boolean {
+export function isInBarcelonaMetro(lat?: number, lng?: number, label = ''): boolean {
   const lower = label.toLowerCase();
   if (
     lower.includes('barcelona') ||
@@ -232,6 +232,9 @@ export function estimateDriveMinutes(state: BookingState, km?: number): number {
     const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
     if (route) return state.isRoundTrip ? route.estimatedMinutes * 2 : route.estimatedMinutes;
   }
+  if (state.rideType === 'hourly') {
+    return Math.min(8, Math.max(1, state.hours)) * 60;
+  }
 
   const distance = km ?? calculateEstimatedKilometers(state);
   const corridor = detectRouteCorridor(state);
@@ -267,7 +270,7 @@ export function calculateEstimatedKilometers(state: BookingState): number {
     if (route) return state.isRoundTrip ? route.kilometers * 2 : route.kilometers;
   }
   if (state.rideType === 'hourly') {
-    return state.hours * 12;
+    return Math.min(40, Math.min(8, Math.max(1, state.hours)) * 10);
   }
 
   if (state.pickupCoords && state.dropoffCoords) {
@@ -325,14 +328,49 @@ export function calculateEstimatedMiles(state: BookingState): number {
   return Math.round(km * 0.621371 * 10) / 10;
 }
 
+// Progressive marginal per-km fare beyond the 20 km city/airport base allowance
+// Calibrated to European Blacklane / executive private chauffeur rates (no cliff drops)
+function calculateExtraDistanceFare(oneWayKm: number, basePerKmRate: number): number {
+  let remaining = Math.max(0, oneWayKm - 20);
+  const bracket1 = Math.min(remaining, 130); // 20–150 km: 100%
+  remaining -= bracket1;
+  const bracket2 = Math.min(remaining, 250); // 150–400 km: 90%
+  remaining -= bracket2;
+  const bracket3 = remaining; // 400+ km: 78%
+
+  const fare =
+    bracket1 * basePerKmRate +
+    bracket2 * (basePerKmRate * 0.90) +
+    bracket3 * (basePerKmRate * 0.78);
+
+  return Math.round(fare * 100) / 100;
+}
+
 export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehicle): PriceBreakdown {
   const vehicle = overrideVehicle || LUXURY_FLEET.find((v) => v.id === state.selectedVehicleId) || LUXURY_FLEET[0];
 
   let baseRate = vehicle.baseRate;
   let tripFare = 0;
+  let outsideCitySurcharge = 0;
+  const corridor = detectRouteCorridor(state);
+  const isFixedAndorra = isBarcelonaAndorraPackage(state);
+  const pickupInBcn = isInBarcelonaMetro(
+    state.pickupCoords?.lat,
+    state.pickupCoords?.lng,
+    state.pickup || ''
+  );
+  const dropoffInBcn = isInBarcelonaMetro(
+    state.dropoffCoords?.lat,
+    state.dropoffCoords?.lng,
+    state.dropoff || ''
+  );
+  const isOutsideCity =
+    corridor.region !== 'Barcelona Metro' ||
+    (Boolean(state.pickup) && !pickupInBcn) ||
+    (state.rideType !== 'hourly' && Boolean(state.dropoff) && !dropoffInBcn);
 
   if (state.rideType === 'distance') {
-    if (isBarcelonaAndorraPackage(state)) {
+    if (isFixedAndorra) {
       baseRate = 0;
       const oneWayPkg = vehicle.flatRates['bcn-andorra'] ?? 480;
       const returnPkg = vehicle.flatReturnRates?.['bcn-andorra'] ?? Math.round(oneWayPkg * 1.85);
@@ -341,25 +379,24 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
       const oneWayKm = state.isRoundTrip
         ? calculateEstimatedKilometers(state) / 2
         : calculateEstimatedKilometers(state);
-      // Base rate (€45 Economy, €62 Business, €75 Group) includes up to 20 km
-      const extraKm = Math.max(0, oneWayKm - 20);
-      const effectiveRate =
-        oneWayKm > 500
-          ? vehicle.perMile * 0.70
-          : oneWayKm > 150
-          ? vehicle.perMile * 0.82
-          : vehicle.perMile;
-      tripFare = Math.round(extraKm * effectiveRate * 100) / 100;
+      // Base rate (€55 Economy, €75 Business, €90 Group) covers up to 20 km in Barcelona city/airport transfers
+      tripFare = calculateExtraDistanceFare(oneWayKm, vehicle.perMile);
       if (state.isRoundTrip) {
         // 100% outbound + 90% return leg (10% discount on return)
         const oneWayTotal = baseRate + tripFare;
         baseRate = Math.round(oneWayTotal * 0.9 * 100) / 100;
         tripFare = Math.round(oneWayTotal * 1.0 * 100) / 100;
       }
+      if (isOutsideCity) {
+        outsideCitySurcharge = Math.round((baseRate + tripFare) * 0.20 * 100) / 100;
+      }
     }
   } else if (state.rideType === 'hourly') {
     baseRate = 0;
     tripFare = state.hours * vehicle.perHour;
+    if (isOutsideCity) {
+      outsideCitySurcharge = Math.round(tripFare * 0.20 * 100) / 100;
+    }
   } else if (state.rideType === 'flat') {
     baseRate = 0; // Fixed route prices already include dispatch
     const matchedFixed = vehicle.flatRates[state.flatRouteId];
@@ -373,10 +410,11 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
     } else {
       const route = FIXED_BARCELONA_ROUTES.find((r) => r.id === state.flatRouteId);
       const km = route ? route.kilometers : 18;
-      const extraKm = Math.max(0, km - 20);
-      const tierFactor = km > 500 ? 0.70 : km > 150 ? 0.82 : 1.0;
-      const oneWayCalc = Math.round(vehicle.baseRate + extraKm * vehicle.perMile * tierFactor);
+      const oneWayCalc = Math.round(vehicle.baseRate + calculateExtraDistanceFare(km, vehicle.perMile));
       tripFare = state.isRoundTrip ? Math.round(oneWayCalc * 1.85) : oneWayCalc;
+      if (isOutsideCity) {
+        outsideCitySurcharge = Math.round(tripFare * 0.20 * 100) / 100;
+      }
     }
   }
 
@@ -390,10 +428,9 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
     }
   });
 
-  const corridor = detectRouteCorridor(state);
   const tollsAndPermits = corridor.tollsEur;
 
-  const rawSubtotal = baseRate + tripFare + extrasTotal + tollsAndPermits;
+  const rawSubtotal = baseRate + tripFare + outsideCitySurcharge + extrasTotal + tollsAndPermits;
 
   let discount = 0;
   if (state.promoDiscount > 0) {
@@ -401,8 +438,8 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
   }
 
   const discountedSubtotal = Math.max(0, rawSubtotal - discount);
-  // 10% Spanish IVA is already included in the stated fares
-  const vatTax = Math.round((discountedSubtotal * (10 / 110)) * 100) / 100;
+  // 21% Spanish IVA is already included in the stated total fare
+  const vatTax = Math.round((discountedSubtotal * (21 / 121)) * 100) / 100;
   const gratuityRate = (state.gratuityPercent || 0) / 100;
   const gratuity = discountedSubtotal * gratuityRate;
   const total = discountedSubtotal + gratuity;
@@ -410,6 +447,7 @@ export function computeBookingPrice(state: BookingState, overrideVehicle?: Vehic
   return {
     baseRate,
     tripFare,
+    outsideCitySurcharge,
     extrasTotal,
     tollsAndPermits,
     subtotal: rawSubtotal,

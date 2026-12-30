@@ -383,6 +383,10 @@ export function generatePrintableVoucherHtml(
           <td>Distance / Hours Journey Fare</td>
           <td>€${pricing.tripFare.toFixed(2)}</td>
         </tr>
+        ${(pricing.outsideCitySurcharge ?? 0) > 0 ? `<tr>
+          <td>Outside-City / Other City Surcharge (+20%)</td>
+          <td>+€${(pricing.outsideCitySurcharge ?? 0).toFixed(2)}</td>
+        </tr>` : ''}
         ${pricing.extrasTotal > 0 ? `<tr>
           <td>Selected VIP Amenities & Concierge Extras</td>
           <td>€${pricing.extrasTotal.toFixed(2)}</td>
@@ -400,7 +404,7 @@ export function generatePrintableVoucherHtml(
           <td>€${pricing.gratuity.toFixed(2)}</td>
         </tr>` : ''}
         <tr>
-          <td style="color: #64748b;">Spanish VAT (10% IVA Included in Fare)</td>
+          <td style="color: #64748b;">Spanish VAT (21% IVA Included in Fare)</td>
           <td style="color: #64748b;">€${pricing.vatTax.toFixed(2)}</td>
         </tr>
         <tr class="total-row">

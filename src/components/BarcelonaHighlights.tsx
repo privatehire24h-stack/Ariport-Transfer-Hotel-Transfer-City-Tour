@@ -77,7 +77,7 @@ export const BarcelonaHighlights: React.FC<BarcelonaHighlightsProps> = ({
           </h3>
         </div>
         <p className="text-xs text-slate-400 font-mono">
-          Economy €45 · Business €62 · Group €75
+          Economy €55 · Business €75 · Group €90
         </p>
       </div>
 

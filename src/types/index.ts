@@ -94,6 +94,7 @@ export interface PassengerInfo {
 export interface PriceBreakdown {
   baseRate: number;
   tripFare: number;
+  outsideCitySurcharge?: number;
   extrasTotal: number;
   tollsAndPermits: number;
   subtotal: number;

@@ -317,11 +317,12 @@ export default function App() {
       priceBreakdown: {
         baseRate: input.adminFareEur,
         tripFare: input.adminFareEur,
+        outsideCitySurcharge: 0,
         extrasTotal: 0,
         tollsAndPermits: 0,
         subtotal: input.adminFareEur,
         discount: 0,
-        vatTax: Number((input.adminFareEur * (10 / 110)).toFixed(2)),
+        vatTax: Number((input.adminFareEur * (21 / 121)).toFixed(2)),
         gratuity: 0,
         total: input.adminFareEur
       },

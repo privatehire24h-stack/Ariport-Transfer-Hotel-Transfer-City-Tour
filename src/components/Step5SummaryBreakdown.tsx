@@ -184,7 +184,7 @@ export const Step5SummaryBreakdown: React.FC<Step5SummaryBreakdownProps> = ({
                     : bookingState.rideType === 'distance'
                     ? `Point-to-Point Distance (~${estKm} km)`
                     : bookingState.rideType === 'hourly'
-                    ? `Hourly Charter (${bookingState.hours} Hours Directed)`
+                    ? `Hourly Charter (${bookingState.hours} Hours · City / Shopping up to 40 km)`
                     : matchedFlatRoute?.name || 'Fixed Package Route'}
                 </span>
               </div>
@@ -344,13 +344,20 @@ export const Step5SummaryBreakdown: React.FC<Step5SummaryBreakdownProps> = ({
                       : bookingState.rideType === 'distance'
                       ? `Extra Distance (~${estKm} km total)`
                       : bookingState.rideType === 'hourly'
-                      ? `Charter Time (${bookingState.hours} hrs)`
+                      ? `Hourly Charter (${bookingState.hours} hrs · up to 40 km)`
                       : bookingState.isRoundTrip
                       ? 'Fixed Return Package Fare'
                       : 'Fixed Transfer Fare'}
                   </span>
                   <span className="text-white font-mono">€{pricing.tripFare.toFixed(2)}</span>
                 </div>
+
+                {(pricing.outsideCitySurcharge ?? 0) > 0 && (
+                  <div className="flex justify-between text-amber-300">
+                    <span>Outside-City / Other City (+20%)</span>
+                    <span className="font-mono">+€{(pricing.outsideCitySurcharge ?? 0).toFixed(2)}</span>
+                  </div>
+                )}
 
                 <div className="flex justify-between text-emerald-400">
                   <span>Chilled Bottled Water</span>
@@ -380,7 +387,7 @@ export const Step5SummaryBreakdown: React.FC<Step5SummaryBreakdownProps> = ({
                 )}
 
                 <div className="flex justify-between text-slate-400 text-xs">
-                  <span>IVA / Spanish VAT (10% included)</span>
+                  <span>IVA / Spanish VAT (21% included)</span>
                   <span className="text-slate-300 font-mono">€{pricing.vatTax.toFixed(2)}</span>
                 </div>
 

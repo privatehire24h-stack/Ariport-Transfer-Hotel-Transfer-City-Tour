@@ -43,10 +43,10 @@ export const LUXURY_FLEET: Vehicle[] = [
     doors: 4,
     transmission: 'Automatic (EV / E-CVT Hybrid)',
     drivetrain: 'Dual Motor AWD / Self-Charging Hybrid',
-    baseRate: 45,
-    perMile: 1.15, // EUR per extra km beyond 20 km
-    perHour: 45,
-    popularTag: 'Best Value · €45',
+    baseRate: 55,
+    perMile: 1.85, // EUR per extra km beyond 20 km (progressive Blacklane-calibrated tiers)
+    perHour: 55,
+    popularTag: 'Best Value · €55',
     features: [
       'Zero-emission Tesla EV or quiet Lexus Hybrid sedan',
       'Full Barcelona ZBE low-emission zone clearance',
@@ -55,15 +55,15 @@ export const LUXURY_FLEET: Vehicle[] = [
       '60-minute complimentary airport flight tracking & wait'
     ],
     flatRates: {
-      'bcn-passeig': 45,
-      'bcn-wela': 45,
-      'bcn-sagrada': 45,
-      'bcn-parkguell': 45,
-      'centre-barceloneta': 45,
-      'bcn-cruises': 45,
-      'bcn-sitges': 72,
-      'bcn-montserrat': 105,
-      'bcn-costa-brava': 135,
+      'bcn-passeig': 55,
+      'bcn-wela': 55,
+      'bcn-sagrada': 55,
+      'bcn-parkguell': 55,
+      'centre-barceloneta': 55,
+      'bcn-cruises': 55,
+      'bcn-sitges': 95,
+      'bcn-montserrat': 150,
+      'bcn-costa-brava': 213,
       'bcn-andorra': 480,
       'bcn-pas-de-la-casa': 480
     },
@@ -119,10 +119,10 @@ export const LUXURY_FLEET: Vehicle[] = [
     doors: 4,
     transmission: 'Automatic 9G-TRONIC',
     drivetrain: 'RWD / 4MATIC All-Wheel Drive',
-    baseRate: 62,
-    perMile: 1.45, // EUR per extra km beyond 20 km
-    perHour: 62,
-    popularTag: 'Business · €62',
+    baseRate: 75,
+    perMile: 2.38, // EUR per extra km beyond 20 km (progressive Blacklane-calibrated tiers)
+    perHour: 75,
+    popularTag: 'Business · €75',
     features: [
       'Latest W214 Mercedes-Benz E-Class executive sedan',
       'Acoustic laminated privacy glass & ambient lighting',
@@ -131,15 +131,15 @@ export const LUXURY_FLEET: Vehicle[] = [
       'Flight tracking with meet-and-greet arrivals service'
     ],
     flatRates: {
-      'bcn-passeig': 62,
-      'bcn-wela': 62,
-      'bcn-sagrada': 62,
-      'bcn-parkguell': 62,
-      'centre-barceloneta': 62,
-      'bcn-cruises': 62,
-      'bcn-sitges': 95,
-      'bcn-montserrat': 135,
-      'bcn-costa-brava': 175,
+      'bcn-passeig': 75,
+      'bcn-wela': 75,
+      'bcn-sagrada': 75,
+      'bcn-parkguell': 75,
+      'centre-barceloneta': 75,
+      'bcn-cruises': 75,
+      'bcn-sitges': 125,
+      'bcn-montserrat': 199,
+      'bcn-costa-brava': 279,
       'bcn-andorra': 610,
       'bcn-pas-de-la-casa': 610
     },
@@ -200,10 +200,10 @@ export const LUXURY_FLEET: Vehicle[] = [
     doors: 5,
     transmission: 'Automatic 9G-TRONIC',
     drivetrain: 'RWD / 4MATIC All-Wheel Drive',
-    baseRate: 75,
-    perMile: 1.85, // EUR per extra km beyond 20 km
-    perHour: 75,
-    popularTag: 'Group (7 Pax) · €75',
+    baseRate: 90,
+    perMile: 2.88, // EUR per extra km beyond 20 km (progressive Blacklane-calibrated tiers)
+    perHour: 90,
+    popularTag: 'Group (7 Pax) · €90',
     features: [
       'Extra-long cabin with seating for up to 7 passengers',
       'Conference-style leather captain chairs with folding table',
@@ -212,15 +212,15 @@ export const LUXURY_FLEET: Vehicle[] = [
       'Ideal for families, cruises, ski trips to Andorra & groups'
     ],
     flatRates: {
-      'bcn-passeig': 75,
-      'bcn-wela': 75,
-      'bcn-sagrada': 75,
-      'bcn-parkguell': 75,
-      'centre-barceloneta': 75,
-      'bcn-cruises': 75,
-      'bcn-sitges': 115,
-      'bcn-montserrat': 165,
-      'bcn-costa-brava': 215,
+      'bcn-passeig': 90,
+      'bcn-wela': 90,
+      'bcn-sagrada': 90,
+      'bcn-parkguell': 90,
+      'centre-barceloneta': 90,
+      'bcn-cruises': 90,
+      'bcn-sitges': 150,
+      'bcn-montserrat': 239,
+      'bcn-costa-brava': 336,
       'bcn-andorra': 740,
       'bcn-pas-de-la-casa': 740
     },

@@ -281,7 +281,12 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
 
         <button
           type="button"
-          onClick={() => updateState({ rideType: 'hourly' })}
+          onClick={() =>
+            updateState({
+              rideType: 'hourly',
+              hours: Math.min(8, Math.max(2, bookingState.hours))
+            })
+          }
           className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2.5 ${
             bookingState.rideType === 'hourly'
               ? 'bg-gradient-to-r from-gold-400 to-gold-500 text-luxury-950 shadow-md font-bold'
@@ -289,7 +294,7 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
           }`}
         >
           <Clock className="w-4 h-4" />
-          <span>Hourly Charter (As Directed)</span>
+          <span>Hourly (City / 40 km)</span>
         </button>
 
         <button
@@ -434,17 +439,31 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
           </div>
         )}
 
-        {/* HOURLY CHARTER MODE WITH GOOGLE PLACES */}
+        {/* HOURLY CHARTER MODE (CITY & SHOPPING UP TO 40 KM) */}
         {bookingState.rideType === 'hourly' && (
           <div className="space-y-4">
+            <div className="p-3.5 rounded-xl bg-gold-500/10 border border-gold-500/35 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 text-xs">
+              <div className="text-slate-200 leading-relaxed">
+                <strong className="text-gold-300">Hourly Scope: City &amp; Shopping (up to 40 km total).</strong>{' '}
+                Available strictly for local city use, appointments, and shopping trips around 40 km. For longer trips to other cities, use Distance or Fixed Routes.
+              </div>
+              <button
+                type="button"
+                onClick={() => updateState({ rideType: 'distance' })}
+                className="px-3 py-1.5 rounded-lg bg-luxury-900 border border-gold-500/40 text-gold-300 hover:bg-gold-500 hover:text-luxury-950 font-semibold transition-colors whitespace-nowrap self-start sm:self-auto cursor-pointer"
+              >
+                Long Trip? Switch to Distance
+              </button>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <GooglePlacesAutocomplete
-                  label="Commencement Pick-Up Address (Spain · Andorra · France)"
+                  label="Pick-Up Address (City & Local Shopping Area)"
                   type="pickup"
                   value={bookingState.pickup}
                   currentCoords={bookingState.pickupCoords}
-                  placeholder="Enter starting city, hotel, or airport..."
+                  placeholder="Enter Barcelona hotel, airport, or local pickup address..."
                   onChange={(address, coords) => {
                     updateState({
                       pickup: address,
@@ -460,26 +479,23 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
                   <span>Charter Duration *</span>
                 </label>
                 <select
-                  value={bookingState.hours}
+                  value={Math.min(8, Math.max(2, bookingState.hours))}
                   onChange={(e) => updateState({ hours: parseInt(e.target.value, 10) })}
                   className="w-full px-4 py-3 bg-luxury-950 border border-luxury-700 rounded-xl text-white text-sm focus:outline-none focus:border-gold-500"
                 >
-                  <option value="2">2 Hours (Local appointments & restaurant transfers)</option>
-                  <option value="3">3 Hours (Executive meetings & shopping)</option>
-                  <option value="4">4 Hours (Half Day Barcelona Standard)</option>
-                  <option value="6">6 Hours (Extended City Architecture Tour & Sitges)</option>
-                  <option value="8">8 Hours (Full Day Executive Service)</option>
-                  <option value="10">10 Hours (Full Day Montserrat & Wineries Roadshow)</option>
-                  <option value="12">12 Hours (Costa Brava Luxury Day Excursion)</option>
-                  <option value="24">24 Hours (Dedicated 24-Hour Sovereign Chauffeur)</option>
+                  <option value="2">2 Hours (Local appointments &amp; restaurant transfers)</option>
+                  <option value="3">3 Hours (City shopping &amp; executive meetings)</option>
+                  <option value="4">4 Hours (Half-day city or shopping — up to 40 km)</option>
+                  <option value="6">6 Hours (Extended city &amp; shopping — up to 40 km)</option>
+                  <option value="8">8 Hours (Full-day city &amp; shopping — up to 40 km)</option>
                 </select>
               </div>
             </div>
 
             {/* Quick Hours Pills */}
-            <div className="flex items-center gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-2 pt-1">
               <span className="text-xs text-slate-400">Popular:</span>
-              {[2, 4, 8, 12].map((h) => (
+              {[2, 3, 4, 6, 8].map((h) => (
                 <button
                   key={h}
                   type="button"
@@ -493,6 +509,9 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
                   {h} Hours
                 </button>
               ))}
+              <span className="text-[11px] text-slate-400 ml-auto font-mono">
+                Max ~40 km included · City / Shopping only
+              </span>
             </div>
           </div>
         )}
@@ -788,6 +807,11 @@ export const Step1RideDetails: React.FC<Step1RideDetailsProps> = ({
             </span>
             <span className="text-base sm:text-lg font-extrabold text-gold-400 font-mono">
               €{livePrice.total.toFixed(0)}
+            </span>
+            <span className="text-[10px] text-slate-400 block">
+              {(livePrice.outsideCitySurcharge ?? 0) > 0
+                ? 'Incl. +20% outside city & 21% IVA'
+                : 'Incl. 21% Spanish IVA'}
             </span>
           </div>
         </div>
