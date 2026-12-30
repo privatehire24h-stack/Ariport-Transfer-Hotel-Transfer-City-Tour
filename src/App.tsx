@@ -29,6 +29,7 @@ import {
   DISPATCH_WHATSAPP_DISPLAY
 } from './utils/dispatch';
 import { Smartphone, Monitor, Wifi, Battery, Signal } from 'lucide-react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 const STORAGE_KEY = 'aura_barcelona_saved_bookings_v2';
 
@@ -520,6 +521,9 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
       />
+      
+      {/* Vercel Speed Insights */}
+      <SpeedInsights />
     </div>
   );
 }
